@@ -256,6 +256,8 @@ ol.plan li.ok span:first-child{color:var(--muted)}
 .acc-b{position:relative;width:34px;height:34px;min-height:0;padding:0;border-radius:50%;border:0;background:var(--ink);color:#fff;font:600 14px/1 var(--f-display);display:inline-grid;place-items:center;cursor:pointer}
 .acc-b.due::after{content:"";position:absolute;top:-2px;right:-2px;width:11px;height:11px;border-radius:50%;background:var(--orange);border:2px solid #fff}
 .rm-card.acc{background:#fff;max-height:calc(100vh - 32px);overflow:auto}.rm-card.acc.s-sky{background:var(--sky-s)}
+.acc-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:20;display:flex;align-items:center;gap:8px;padding:8px;border-radius:999px;background:#fff;box-shadow:0 20px 50px rgba(35,34,61,.3);white-space:nowrap}
+@media (min-width:1000px){.acc-bar{bottom:24px}}
 .acc-id{font:600 14px/1 ui-monospace,Menlo,monospace;letter-spacing:.06em;color:var(--muted)}
 .acc-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .acc-o{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left}
@@ -2912,18 +2914,44 @@ const Acc = (() => {
     if (frozen) return; const t = Date.now(); box.t[p] = t;
     if (d === undefined) delete box.d[p]; else box.d[p] = d;
     if (put(KEY(me.id), box)) patch({ changed: t, ...(p === SET && d ? { name: d.name || '' } : {}) });
-    paint();
+    paint(); later();
   }
   const fname = () => `srpski-${(me.name || 'progress').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 30)}-${me.id.slice(0, 4).toLowerCase()}.json`;
-  const pack = () => JSON.stringify({ app: 'srpski', v: 1, id: me.id, name: me.name, created: me.created, at: Date.now(), d: box.d, t: box.t });
+  const pack = (b = box) => JSON.stringify({ app: 'srpski', v: 1, id: me.id, name: me.name, created: me.created, at: Date.now(), d: b.d, t: b.t });
+  const xpOf = d => Object.entries(d).reduce((s, [p, x]) => s + (p.includes('/prog/days/') ? +x.xp || 0 : 0), 0);
+  let H = null, auto = false, tm = 0, writing = false, again = false;
+  const idb = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('srpski-files', 1); q.onupgradeneeded = () => q.result.createObjectStore('h'); q.onerror = () => no(q.error); q.onsuccess = () => { const tx = q.result.transaction('h', mode), z = fn(tx.objectStore('h')); tx.oncomplete = () => { q.result.close(); ok(z.result); }; tx.onerror = () => no(tx.error); }; });
+  const later = () => { if (!auto) return; clearTimeout(tm); tm = setTimeout(flush, 4000); };
+  async function flush() {
+    if (!auto || frozen) return; if (writing) { again = true; return; } writing = true; clearTimeout(tm);
+    try {
+      const at = Date.now(), f = parse(await (await H.getFile()).text());
+      if (f && f.id !== me.id) throw new Error('another account'); // never overwrite somebody else's file
+      const m = f ? merge(box, f) : box, w = await H.createWritable(); await w.write(pack(m)); await w.close(); // keeps what the other device put there
+      patch({ saved: at, xp: xpOf(box.d) });
+    } catch (e) { console.warn('autosave', e); auto = false; toast('repeat', 'Автосохранение остановилось', 'Сохрани файл ещё раз'); }
+    writing = false; paint(); if (again) { again = false; later(); }
+  }
+  async function pull() {
+    try { const f = parse(await (await H.getFile()).text()); if (f && f.id === me.id && Object.keys(f.t).some(p => f.t[p] > (box.t[p] ?? -1))) { const m = merge(box, f); if (put(KEY(me.id), m)) { patch({ name: m.d[SET]?.name || me.name }); reload(['check', 'Прогресс обновлён из файла', '']); return true; } } }
+    catch (e) { console.warn('autosave read', e); auto = false; } return false;
+  }
+  async function resume() {
+    if (!window.showSaveFilePicker || !window.indexedDB) return;
+    try { H = await idb('readonly', s => s.get(me.id)); if (!H) return; const o = { mode: 'readwrite' };
+      const go = async () => { auto = true; if (!await pull() && me.changed > (me.saved || 0)) flush(); paint(); };
+      if (await H.queryPermission(o) === 'granted') return go();
+      addEventListener('click', async () => { try { if (await H.requestPermission(o) === 'granted') go(); } catch { } }, { once: true, capture: true });
+    } catch (e) { console.warn('autosave resume', e); }
+  }
   async function saveFile() {
     const at = Date.now(), text = pack(), file = new File([text], fname(), { type: 'application/json' });
     try {
       if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] });
-      else if (window.showSaveFilePicker) { const h = await showSaveFilePicker({ suggestedName: file.name, types: [{ description: 'Прогресс Srpski', accept: { 'application/json': ['.json'] } }] }); const w = await h.createWritable(); await w.write(text); await w.close(); }
+      else if (window.showSaveFilePicker) { const h = await showSaveFilePicker({ suggestedName: file.name, types: [{ description: 'Прогресс Srpski', accept: { 'application/json': ['.json'] } }] }); const old = parse(await (await h.getFile()).text().catch(() => '')); const w = await h.createWritable(); await w.write(old?.id === me.id ? pack(merge(box, old)) : text); await w.close(); H = h; auto = true; try { await idb('readwrite', s => s.put(h, me.id)); } catch { } }
       else { const u = URL.createObjectURL(file), a = el('a', { href: u, download: file.name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60e3); }
     } catch (e) { if (e?.name !== 'AbortError') toast('repeat', 'Файл не сохранился', 'Попробуй ещё раз'); return false; }
-    patch({ saved: at }); paint(); return true;
+    patch({ saved: at, xp: xpOf(box.d) }); hideBar(); paint(); if (auto) pull(); return true;
   }
   const clean = v => typeof v === 'string' ? !/<(?!\/?(b|i|br)>)[a-z!\/?]/i.test(v) : v && typeof v === 'object' ? Object.entries(v).every(([k, x]) => k !== '__proto__' && clean(k) && clean(x)) : true;
   function parse(text) {
@@ -2950,7 +2978,7 @@ const Acc = (() => {
     const m = merge({ d: old.d || {}, t: old.t || {} }, f);
     if (!put(KEY(f.id), m)) return false;
     const a = known || { id: f.id, created: f.created }; if (!known) x.list.push(a);
-    a.name = m.d[SET]?.name || f.name; a.saved = Math.max(a.saved || 0, f.at); a.changed = Math.max(a.changed || 0, f.at);
+    a.xp = xpOf(f.d); a.name = m.d[SET]?.name || f.name; a.saved = Math.max(a.saved || 0, f.at); a.changed = Math.max(a.changed || 0, f.at);
     x.cur = f.id; put(IDX, x);
     reload(['check', 'Прогресс загружен', a.name + ' · ' + f.id]); return true;
   }
@@ -2960,12 +2988,24 @@ const Acc = (() => {
     document.body.append(i); i.click();
   }
   const when = t => new Date(t).toDateString() === new Date().toDateString() ? 'сегодня, ' + new Date(t).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : fmtAt(t);
-  const due = () => me.changed > (me.saved || 0) && Date.now() - (me.saved || me.created) > 20 * 36e5;
+  const XP_ASK = 30, unsaved = () => xpOf(box.d) - (me.xp || 0);
+  const due = () => !auto && me.changed > (me.saved || 0) && (unsaved() >= XP_ASK || Date.now() - (me.saved || me.created) > 20 * 36e5);
+  let bar = null, askedAt = 0;
+  const hideBar = () => { bar?.remove(); bar = null; };
+  function offer() {
+    if (auto || bar || !SETTINGS.name || unsaved() < XP_ASK || xpOf(box.d) - askedAt < XP_ASK) return;
+    askedAt = xpOf(box.d);
+    bar = el('div', { class: 'acc-bar', role: 'status' }, el('button', { type: 'button', class: 'primary', onclick: saveFile }, 'Сохранить прогресс'), el('button', { type: 'button', class: 'vp-x', 'aria-label': 'Не сейчас', onclick: hideBar }, '×'));
+    document.body.append(bar);
+  }
   function paint() { document.querySelectorAll('.acc-b').forEach(b => { b.firstChild.textContent = (me.name || '?').trim()[0]?.toUpperCase() || '?'; b.classList.toggle('due', due()); b.setAttribute('aria-label', 'Аккаунт' + (due() ? ': пора сохранить файл' : '')); }); }
   function mount() {
     if (!on()) return;
     for (const s of ['.side .foot', '.mtop .row']) $(s)?.append(el('button', { type: 'button', class: 'acc-b', onclick: panel }, el('span', {}, '?')));
-    paint();
+    paint(); resume();
+    addEventListener('hashchange', offer); setTimeout(offer, 1500);
+    new MutationObserver(() => { if (!$('#srs-done').hidden) offer(); }).observe($('#srs-done'), { attributes: true, attributeFilter: ['hidden'] });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { if (auto && me.changed > (me.saved || 0)) flush(); } else if (auto) pull(); });
     try { const m = JSON.parse(sessionStorage.getItem('srpski-msg')); sessionStorage.removeItem('srpski-msg'); if (m) toast(...m); } catch { }
     addEventListener('storage', e => { if (e.key === KEY(me.id) && document.hidden) { frozen = true; location.reload(); } });
   }
@@ -2975,7 +3015,7 @@ const Acc = (() => {
     document.addEventListener('keydown', esc1); ov.append(el('div', { class: 'rm-card acc' }, ...kids(close))); document.body.append(ov); return close;
   }
   function panel() {
-    const st = el('p', { class: 'muted' }), upd = () => st.textContent = me.saved ? 'Файл: ' + when(me.saved) : 'Файл ещё не сохранён'; upd();
+    const st = el('p', { class: 'muted' }), upd = () => st.textContent = auto ? 'Автосохранение включено' : me.saved ? 'Файл: ' + when(me.saved) : 'Файл ещё не сохранён'; upd();
     const others = idx().list.filter(a => a.id !== me.id);
     modal('acc-h', close => {
       const go = id => { const x = idx(); x.cur = id; put(IDX, x); reload(['check', 'Аккаунт', x.list.find(a => a.id === id)?.name || '']); };
@@ -3008,7 +3048,7 @@ const Acc = (() => {
     ov.append(el('div', { class: 'rm-card s-sky acc' }, el('div', { class: 'row' }, ico('star', 'sky', 'tilt'), kicker('Аккаунт')), el('h2', { id: 'gn-h' }, 'Dobro došli! Kako se zovete?'), form(true, () => ov.remove())));
     document.body.append(ov);
   }
-  return { on, open, wrote, mount, welcome, panel, load, pack, parse, merge, get me() { return me; } };
+  return { on, open, wrote, mount, welcome, panel, load, pack, parse, merge, flush, get auto() { return auto; }, get me() { return me; } };
 })();
 
 let GUEST = false, DEMO = false, FEEDBACK = null;
