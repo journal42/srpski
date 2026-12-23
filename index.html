@@ -218,8 +218,8 @@ ol.plan li.ok span:first-child{color:var(--muted)}
 .forms span{color:var(--muted)}
 .clamp3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .navrow{display:flex;justify-content:space-between;gap:8px;margin-top:16px}
-#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(160%);z-index:20;display:flex;align-items:center;gap:12px;padding:12px 18px 12px 12px;border-radius:22px;background:var(--ink);color:#fff;box-shadow:0 16px 44px rgba(0,0,0,.28);transition:transform .35s cubic-bezier(.2,.9,.3,1.2);max-width:calc(100vw - 32px)}
-#toast.show{transform:translateX(-50%) translateY(0)}
+#toast{visibility:hidden;position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(160%);z-index:20;display:flex;align-items:center;gap:12px;padding:12px 18px 12px 12px;border-radius:22px;background:var(--ink);color:#fff;box-shadow:0 16px 44px rgba(0,0,0,.28);transition:transform .35s cubic-bezier(.2,.9,.3,1.2);max-width:calc(100vw - 32px)}
+#toast.show{visibility:visible;transform:translateX(-50%) translateY(0)}
 @media (max-width:1000px){#toast{bottom:calc(100px + env(safe-area-inset-bottom,0px))}}
 #toast b{display:block;font:600 15px/1.2 var(--f-display)}#toast span{font-size:13px;opacity:.8}
 .xp-pop{position:fixed;z-index:21;pointer-events:none;font:700 15px/1 var(--f-display);color:var(--orange)}
@@ -2206,6 +2206,27 @@ async function getDictation() {
 }
 let SAMPLE = null;
 async function getSample() { if (SAMPLE === null) { try { SAMPLE = (window.claude?.use ? await window.claude.use('sample') : null) || false; } catch { SAMPLE = false; } } return SAMPLE; }
+function copyText(t) {
+  const x = el('textarea', { readonly: '', style: 'position:fixed;top:0;left:0;opacity:0' }); x.value = t; document.body.append(x); x.select(); x.setSelectionRange(0, t.length);
+  let ok = false; try { ok = document.execCommand('copy'); } catch { } x.remove();
+  return ok ? Promise.resolve(true) : navigator.clipboard ? navigator.clipboard.writeText(t).then(() => true, () => false) : Promise.resolve(false);
+}
+const claudeUrl = t => { const u = 'https://claude.ai/new?q=' + encodeURIComponent(t); return u.length > 7500 ? 'https://claude.ai/new' : u; };
+function outsideCheck(getPrompt, out) {
+  const manual = t => { const x = el('textarea', { rows: '6', readonly: '', 'aria-label': 'Запрос для проверки' }); x.value = t; out.append(x); };
+  const go = el('a', { class: 'btn primary', href: 'https://claude.ai/new', target: '_blank', rel: 'noopener noreferrer' }, 'Проверить в Claude');
+  go.addEventListener('click', e => {
+    out.innerHTML = ''; const t = getPrompt(); if (!t) return e.preventDefault();
+    go.href = claudeUrl(t);
+    copyText(t).then(ok => { fb(out, 'ok', ok ? 'Claude открыт в новой вкладке: отправь готовый запрос. Если поле пустое, вставь его: он уже скопирован.' : 'Claude открыт в новой вкладке. Если поле пустое, скопируй запрос отсюда.'); if (!ok) manual(t); });
+  });
+  const cp = el('button', { type: 'button' }, 'Скопировать для проверки');
+  cp.addEventListener('click', async () => {
+    out.innerHTML = ''; const t = getPrompt(); if (!t) return;
+    const ok = await copyText(t); fb(out, ok ? 'ok' : 'warn', ok ? 'Скопировано вместе с заданием. Вставь в любой чат с ИИ.' : 'Не получилось скопировать. Выдели текст вручную.'); if (!ok) manual(t);
+  });
+  return [cp, go];
+}
 STEP.write = (s, body, ctx) => {
   const g = el('div', { class: 'grid' }); body.append(g);
   const c = T('c8', el('div', { class: 'row' }, ico('pencil', 'pink', 'tilt'), el('h2', {}, s.title)), html('p', '', md(s.prompt)));
@@ -2222,15 +2243,17 @@ STEP.write = (s, body, ctx) => {
   c.append(ta, el('div', { class: 'row between' }, dia, el('div', { class: 'row' }, mic, check)), out);
   if (ctx.prog.feedback[ctx.idx]) out.append(kicker('Разбор'), el('div', { class: 'review' }, ctx.prog.feedback[ctx.idx]));
   getDictation().then(d => { if (!d || !mic.isConnected) return; mic.hidden = false; mic.onclick = () => { DICT_TARGET = ta; DICT_BTN = mic; if (DICT_ON) d.stop().catch(() => { }); else d.start().catch(err => { if (err?.code === 'not_granted') mic.hidden = true; }); }; });
+  const ask = text => `Ты преподаватель сербского языка. Ученик русскоязычный, уровень A2–B1, пишет латиницей, экавица.\nТема занятия: ${s.focus}.\nЗадание: ${s.prompt.replace(/\*/g, '')}\nТекст ученика:\n"""\n${text}\n"""\nОтветь по-русски, простым текстом без markdown-разметки и таблиц:\n1. Каждую фразу с ошибкой: исправленный вариант по-сербски, а после тире одно короткое объяснение правила.\n2. Строка «Без ошибок:» и перечисление правильных фраз (коротко).\n3. Одна строка: что из темы занятия уже получается и что повторить.\nНе меняй смысл и стиль, не переписывай правильные фразы.`;
+  const outside = () => { if (check.isConnected) check.replaceWith(...outsideCheck(() => { const t = ta.value.trim(); if (t.length < 10) { fb(out, 'warn', 'Сначала напиши хотя бы пару фраз.'); return ''; } return ask(t); }, out)); };
+  getSample().then(x => { if (!x) outside(); });
   check.onclick = async () => {
     const text = ta.value.trim(); out.innerHTML = '';
     if (text.length < 10) return fb(out, 'warn', 'Сначала напиши хотя бы пару фраз.');
     const sample = await getSample();
-    if (!sample) return fb(out, 'warn', 'Разбор недоступен. Проверь себя по списку справа.');
+    if (!sample) return outside();
     check.disabled = true; const res = el('div', { class: 'review' }, 'Claude читает…'); out.append(kicker('Разбор'), res);
-    const prompt = `Ты преподаватель сербского языка. Ученик русскоязычный, уровень A2–B1, пишет латиницей, экавица.\nТема занятия: ${s.focus}.\nЗадание: ${s.prompt.replace(/\*/g, '')}\nТекст ученика:\n"""\n${text}\n"""\nОтветь по-русски, простым текстом без markdown-разметки и таблиц:\n1. Каждую фразу с ошибкой: исправленный вариант по-сербски, а после тире одно короткое объяснение правила.\n2. Строка «Без ошибок:» и перечисление правильных фраз (коротко).\n3. Одна строка: что из темы занятия уже получается и что повторить.\nНе меняй смысл и стиль, не переписывай правильные фразы.`;
-    try { const r = await sample(prompt, { onText: ({ text }) => { res.textContent = text; } }); res.textContent = r.text; ctx.prog.feedback[ctx.idx] = r.text; ctx.save(); }
-    catch (err) { res.remove(); fb(out, 'warn', err?.code === 'not_granted' ? 'Разбор выключен в разрешениях. Проверь себя по списку справа.' : 'Не получилось получить разбор (' + esc(err?.code || 'ошибка') + '). Попробуй позже.'); }
+    try { const r = await sample(ask(text), { onText: ({ text }) => { res.textContent = text; } }); res.textContent = r.text; ctx.prog.feedback[ctx.idx] = r.text; ctx.save(); }
+    catch (err) { res.remove(); if (err?.code === 'not_granted') return outside(); fb(out, 'warn', 'Не получилось получить разбор (' + esc(err?.code || 'ошибка') + '). Попробуй позже.'); }
     check.disabled = false;
   };
 };
