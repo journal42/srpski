@@ -277,6 +277,18 @@ ol.plan li.ok span:first-child{color:var(--muted)}
 .srow{grid-template-columns:minmax(96px,180px) 1fr 132px}
 .srow b i{font-style:italic;font-weight:600}
 .srow em span{display:block;font:500 11.5px/1.3 var(--f-body);color:var(--muted);margin-top:3px}
+.cv{display:grid;gap:4px}.cv-row{display:grid;grid-template-columns:minmax(96px,130px) 1fr 110px;gap:12px;align-items:center;padding:6px 0}
+.cv-row b{font:600 14px/1.2 var(--f-display)}.cv-track{height:14px}.cv-bar{display:flex;height:100%;border-radius:999px;overflow:hidden;min-width:4px;background:var(--faint)}
+.cv-bar i{display:block;height:100%}.cv-bar i.ok{background:var(--green)}.cv-bar i.no{background:var(--red)}
+.cv-row em{font-style:normal;font:600 15px/1 var(--f-display);text-align:right}.cv-row em.mid{color:#b07d00}.cv-row em.low{color:var(--red)}.cv-row em.none{color:var(--muted)}
+.cv-row em span{display:block;font:500 11.5px/1.3 var(--f-body);color:var(--muted);margin-top:3px}
+.cv-sub{display:block;font-size:11.5px;color:var(--muted);margin-top:4px}
+@media (max-width:700px){.cv-row{grid-template-columns:104px 1fr 84px;gap:8px}.cv-row b{font-size:13px}}
+table.cw td,table.cw th{text-align:center;padding:6px 4px;font-size:13px}table.cw td:first-child,table.cw th:first-child{text-align:left;font-weight:600}
+table.cw td.g{background:var(--green-s)}table.cw td.y{background:var(--yellow-s)}table.cw td.r{background:var(--red-s)}table.cw td.e{color:var(--faint)}
+.learned{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:0 24px}
+.lw{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line)}
+.lw b{font:600 15px/1.3 var(--f-display);display:block}.lw span{font-size:13px;color:var(--muted)}.lw em{font-style:normal;font-size:12px;color:var(--green);white-space:nowrap}
 .st-note{font-size:13px;color:var(--muted);margin:0 0 6px}
 .st-cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
 @media (max-width:700px){.st-cols{grid-template-columns:1fr}.srow{grid-template-columns:96px 1fr 104px}}
@@ -1909,7 +1921,7 @@ function addXP(n, anchor) {
 }
 function cardDone(g) { bumpDay('cards'); if (g >= 2) bumpDay('cardsOk'); addXP(2); }
 function recordAnswer(c, right, anchor) {
-  if (c && STATS[c]) { STATS[c][1]++; if (right) STATS[c][0]++; RECENT[c] = ((RECENT[c] || '') + (right ? '1' : '0')).slice(-20); saveStats(); window.__renderMeter?.(); }
+  if (c && STATS[c]) { STATS[c][1]++; if (right) STATS[c][0]++; RECENT[c] = ((RECENT[c] || '') + (right ? '1' : '0')).slice(-20); saveStats(); { const d = today(), x = (d.cs ||= {})[c] ||= [0, 0]; x[1]++; if (right) x[0]++; saveDay(); } window.__renderMeter?.(); }
   addXP(right ? 6 : 1, anchor);
 }
 function checkDailyGoal() { const d = today(); if (d.goalBonus || !READY) return; if (dailyGoals().every(g => g.ok)) { d.goalBonus = 1; addXP(20); toast('target', 'Цели дня выполнены', '+20 XP'); } }
@@ -2369,6 +2381,7 @@ function renderNapredak() {
   B.append(T('grad c8 r2', kicker(`Уровень ${lv.n} из ${LEVELS.length}`), el('span', { class: 'huge' }, String(lv.n).padStart(2, '0')), el('h1', {}, lv.name), el('p', { class: 'muted', style: 'font-size:16px' }, `«${lv.ru}» · ${xp.toLocaleString('ru-RU')} XP`), el('div', { class: 'spacer' }), pbar(pct), el('p', { class: 'muted' }, lv.to ? `${xp - lv.from} из ${lv.to - lv.from} XP до уровня «${lv.nextName}»` : 'Вершина')),
     statTile('c2 k6 s-pink', 'flame', 'pink', m.streak, 'дней подряд'), statTile('c2 k6 s-orange', 'trophy', 'orange', m.best, 'рекорд серии'),
     statTile('c2 k6 s-sky', 'book', 'sky', m.lessons, 'занятий'), statTile('c2 k6 s-yellow', 'star', 'yellow', m.known, 'слов выучено'));
+  B.lastElementChild.style.cursor = 'pointer'; B.lastElementChild.onclick = () => $('#learned')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const days14 = [...Array(14)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 13 + i); return todayStr(d); });
   B.append(statTile('c4 s-olive', 'clock', 'olive', totalMin >= 120 ? (totalMin / 60).toFixed(1) + ' ч' : totalMin + ' мин', 'всего в занятиях'));
   B.append(chartTile('c8', 'Последние 2 недели', days14, days14.map(d => String(+d.slice(8)))));
@@ -2393,6 +2406,7 @@ function renderNapredak() {
   const bc = T('c12', el('div', { class: 'row between' }, el('div', { class: 'row' }, ico('trophy', 'yellow', 'tilt'), el('h2', {}, 'Значки')), el('span', { class: 'count' }, `${got} из ${BADGES.length}`)));
   const grid = el('div', { class: 'badges' }); BADGES.forEach(([id, icon, color, title, desc]) => grid.append(el('div', { class: 'badge' + (GAME.badges[id] ? '' : ' locked') }, ico(icon, color), el('b', {}, title), el('span', {}, GAME.badges[id] ? 'получен ' + GAME.badges[id].split('-').reverse().join('.') : desc))));
   bc.append(grid); B.append(bc);
+  B.append(learnedTile());
   const asks = orderedLessons().filter(l => LPROG[l.id]?.ask?.trim());
   const qc = T('c6 s-sky', el('div', { class: 'row' }, ico('chat', 'sky', 'tilt'), el('h3', {}, 'Вопросы к уроку')));
   if (!asks.length) qc.append(el('p', { class: 'muted' }, 'Пока пусто.'));
@@ -2435,6 +2449,41 @@ async function askAnalysis(box, btn) {
   btn.disabled = false;
 }
 
+let LEARNED_F = 'known', LEARNED_ALL = false;
+function learnedTile() {
+  const box = T('c12'); box.id = 'learned';
+  const known = VOCAB.filter(v => PROG[v.id]?.ivl >= 7).sort((a, b) => PROG[b.id].ivl - PROG[a.id].ivl || a.sr.localeCompare(b.sr));
+  const solid = known.filter(v => PROG[v.id].ivl >= 21), list = LEARNED_F === 'solid' ? solid : known;
+  const seg = el('div', { class: 'seg' }, ...[['known', `Выучено · ${known.length}`], ['solid', `Прочно · ${solid.length}`]].map(([k, t]) => el('button', { type: 'button', class: LEARNED_F === k ? 'on' : '', onclick: () => { LEARNED_F = k; LEARNED_ALL = false; box.replaceWith(learnedTile()); } }, t)));
+  box.append(el('div', { class: 'row between' }, el('div', { class: 'row' }, ico('star', 'yellow', 'tilt'), el('h2', {}, 'Выученные слова')), seg),
+    el('p', { class: 'st-note' }, 'Выучено: следующий показ через неделю и больше. Прочно: через 3 недели и больше.'));
+  if (!list.length) { box.append(stEmpty(LEARNED_F === 'solid' ? 'Пока ни одного: слово становится прочным примерно через месяц верных ответов.' : 'Пока ни одного.', '#reci', 'К словам')); return box; }
+  const MAX = 120, g = el('div', { class: 'learned' });
+  (LEARNED_ALL ? list : list.slice(0, MAX)).forEach(v => { const sr = el('b'); linkSr(sr, v.sr); g.append(el('div', { class: 'lw' }, el('div', {}, sr, el('span', {}, v.ru)), el('em', {}, ivlLabel(PROG[v.id].ivl)))); });
+  box.append(g);
+  if (!LEARNED_ALL && list.length > MAX) box.append(el('button', { type: 'button', style: 'align-self:flex-start;margin-top:10px', onclick: () => { LEARNED_ALL = true; box.replaceWith(learnedTile()); } }, `Показать все ${list.length}`));
+  return box;
+}
+function caseOverview(CS5) {
+  const max = Math.max(1, ...CS5.map(c => STATS[c]?.[1] || 0)), box = el('div', { class: 'cv' });
+  CS5.forEach(c => {
+    const [ok, t] = STATS[c] || [0, 0], pct = t ? Math.round(100 * ok / t) : null, w = 100 * t / max;
+    const sg = xacc('casenum', c + '·sg'), pl = xacc('casenum', c + '·pl'), sub = sg || pl ? `ед. ${sg ? Math.round(sg.all * 100) + '%' : '—'} · мн. ${pl ? Math.round(pl.all * 100) + '%' : '—'}` : '';
+    box.append(el('div', { class: 'cv-row' }, el('b', {}, cap(CASE_RU[c])),
+      el('div', {}, el('div', { class: 'cv-track' }, el('div', { class: 'cv-bar', style: `width:${w}%` }, el('i', { class: 'ok', style: `width:${t ? 100 * ok / t : 0}%` }), el('i', { class: 'no', style: `width:${t ? 100 * (t - ok) / t : 0}%` }))), sub ? el('small', { class: 'cv-sub' }, sub) : ''),
+      html('em', pct === null ? 'none' : pct >= 80 ? '' : pct >= 60 ? 'mid' : 'low', `${pct === null ? '—' : pct + '%'}<span>${t} ${plural(t, 'ответ', 'ответа', 'ответов')}</span>`)));
+  });
+  return box;
+}
+function caseWeeks(CS5) {
+  const wk = d => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return todayStr(x); };
+  const W = {}; for (const [d, v] of Object.entries(DAYS)) if (v?.cs) { const k = wk(d); for (const c in v.cs) { const a = (W[k] ||= {})[c] ||= [0, 0]; a[0] += v.cs[c][0]; a[1] += v.cs[c][1]; } }
+  const weeks = Object.keys(W).sort().slice(-8); if (!weeks.length) return null;
+  const t = el('table', { class: 'cw' }), hr = el('tr', {}, el('th', {}, ''), ...weeks.map(w => el('th', {}, w.slice(8) + '.' + w.slice(5, 7))));
+  t.append(el('thead', {}, hr));
+  const tb = el('tbody'); CS5.forEach(c => tb.append(el('tr', {}, el('td', {}, cap(CASE_RU[c])), ...weeks.map(w => { const a = W[w][c]; if (!a?.[1]) return el('td', { class: 'e' }, '·'); const p = a[0] / a[1]; return el('td', { class: p >= .8 ? 'g' : p >= .6 ? 'y' : 'r', title: `${a[0]} из ${a[1]}` }, Math.round(p * 100) + '%'); })))); t.append(tb);
+  return el('div', { class: 'tbl' }, t);
+}
 function srow(label, a, labelHtml) {
   const rec = Math.round(a.rec * 100), all = Math.round(a.all * 100), cls = a.n < 5 ? 'none' : a.rec >= .8 ? '' : a.rec >= .6 ? 'mid' : 'low';
   return el('div', { class: 'skill srow ' + cls }, labelHtml ? html('b', '', labelHtml) : el('b', {}, label), pbar(rec),
@@ -2457,7 +2506,7 @@ function renderStatistika() {
   if (!READY) return B.append(loadingCard('Загружаю…'));
   const CS5 = ['G', 'D', 'A', 'I', 'L'];
   const caseA = c => { const [r, t] = STATS[c] || [0, 0]; return t ? { all: r / t, rec: mastery(c) ?? r / t, n: t } : null; };
-  const seen = CS5.filter(c => caseA(c)?.n >= 5).sort((a, b) => caseA(b).rec - caseA(a).rec);
+  const seen = CS5.filter(c => caseA(c)?.n >= 5).sort((a, b) => caseA(b).all - caseA(a).all);
   const totalCase = CS5.reduce((s, c) => s + (STATS[c]?.[1] || 0), 0), okCase = CS5.reduce((s, c) => s + (STATS[c]?.[0] || 0), 0);
   B.append(T('grad c8', kicker('Статистика'), el('h1', {}, 'Что даётся, а что нет'),
     el('div', { class: 'row', style: 'gap:10px' }, glassStat(totalCase ? Math.round(100 * okCase / totalCase) + '%' : '—', 'падежи, всё время'), glassStat(seen[0] ? CASE_RU[seen[0]] : '—', 'лучше всего'), glassStat(seen.length > 1 ? CASE_RU[seen[seen.length - 1]] : '—', 'слабее всего'), glassStat(xTotal() + totalCase, 'ответов записано'))));
@@ -2469,9 +2518,9 @@ function renderStatistika() {
   if (!pool.length) foc.append(el('p', { class: 'muted' }, 'Слабых мест пока нет.'));
   pool.slice(0, 7).forEach(r => foc.append(el('div', { class: 'hardw' }, el('b', {}, lab[r.dim]?.(r.k) || r.k), el('span', {}, `${XDIMS[r.dim]} · ${Math.round(r.rec * 100)}%`))));
   B.append(foc);
-  const ct = T('c8', el('div', { class: 'row' }, ico('target', 'yellow', 'tilt'), el('h2', {}, 'Падежи')), el('p', { class: 'st-note' }, 'Полоса — последние 20 ответов, мелко — за всё время.'));
-  CS5.forEach(c => { const a = caseA(c); if (!a) return ct.append(srow(cap(CASE_RU[c]), { all: 0, rec: 0, n: 0 })); const r = srow(cap(CASE_RU[c]), a); const sg = xacc('casenum', c + '·sg'), pl = xacc('casenum', c + '·pl'); if (sg || pl) r.querySelector('em span').append(` · ед. ${sg ? Math.round(sg.all * 100) + '%' : '—'} / мн. ${pl ? Math.round(pl.all * 100) + '%' : '—'}`); ct.append(r); });
-  if (!totalCase) ct.append(stEmpty('Пока нет ответов.', '#padezi', 'К падежам'));
+  const ct = T('c8', el('div', { class: 'row' }, ico('target', 'yellow', 'tilt'), el('h2', {}, 'Падежи')), el('p', { class: 'st-note' }, 'За всё время. Длина полосы — сколько ответов, зелёное — верно, красное — ошибки.'));
+  if (!totalCase) ct.append(stEmpty('Пока нет ответов.', '#padezi', 'К падежам')); else ct.append(caseOverview(CS5));
+  const cw = caseWeeks(CS5); ct.append(el('h3', { style: 'margin-top:14px' }, 'По неделям'), cw || el('p', { class: 'muted' }, 'Таблица по неделям начнёт заполняться с сегодняшних ответов.'));
   B.append(ct);
   const wc = T('c4 s-orange', kicker('«Какой падеж?» · подсказки'));
   wc.append(stList('trig', k => k, { worst: 6 }) || stEmpty('Пока нет ответов.', '#padezi', 'К падежам'));
@@ -3364,7 +3413,7 @@ async function renderOtzyv() {
 function renderReciSide() {
   const S = $('#reci-side'), G = $('#reci-glass'); if (!S || !READY) return;
   const due = VOCAB.filter(v => PROG[v.id] && PROG[v.id].due <= Date.now()).length, inW = Object.keys(PROG).length, solid = Object.values(PROG).filter(p => p.ivl >= 21).length, known = Object.values(PROG).filter(p => p.ivl >= 7).length;
-  G.innerHTML = ''; G.append(glassStat(due, 'к повторению'), glassStat(inW - known, 'учу'), glassStat(known, 'выучено'), glassStat(solid, 'прочно'));
+  G.innerHTML = ''; G.append(glassStat(VOCAB.length, 'всего слов'), glassStat(due, 'к повторению'), glassStat(inW - known, 'учу'), glassStat(known, 'выучено'), glassStat(solid, 'прочно'));
   S.innerHTML = ''; const ret = retention14();
   S.append(kicker('Память'), el('span', { class: 'huge', style: 'font-size:72px' }, ret === null ? '—' : Math.round(ret * 100) + '%'), el('p', { class: 'muted' }, 'карточек вспомнил за 2 недели'), el('div', { class: 'spacer' }), el('p', { class: 'count' }, 'Выучено: следующий показ не раньше чем через неделю. Прочно: через 3 недели и больше.'), el('p', { class: 'count' }, `Сегодня: ${today().cards || 0} карточек · цель ${cardGoal()}`), pbar(100 * (today().cards || 0) / cardGoal()));
 }
