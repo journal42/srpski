@@ -1970,7 +1970,8 @@ function checkBadges() {
 function mastery(c) { const r = RECENT[c] || ''; if (r.length >= 5) return [...r].filter(x => x === '1').length / r.length; const [ok, t] = STATS[c] || [0, 0]; return t ? ok / t : null; }
 function trend(c) { const r = RECENT[c] || ''; if (r.length < 12) return 0; const h = Math.floor(r.length / 2), a = [...r.slice(0, h)].filter(x => x === '1').length / h, b = [...r.slice(h)].filter(x => x === '1').length / (r.length - h); return b - a > .1 ? 1 : a - b > .1 ? -1 : 0; }
 const SNAME = { G: 'генитив', D: 'датив', A: 'аккузатив', I: 'инструментал', L: 'локатив', V: 'вид глагола', K: 'спряжение' };
-function weakestCase() { return ['G', 'D', 'A', 'I', 'L'].filter(c => STATS[c][1] >= 8 && mastery(c) < .75).sort((a, b) => mastery(a) - mastery(b))[0] || null; }
+function accAll(c) { const [ok, t] = STATS[c] || [0, 0]; return t ? ok / t : null; }
+function weakestCase() { return ['G', 'D', 'A', 'I', 'L'].filter(c => STATS[c][1] >= 8 && accAll(c) < .75).sort((a, b) => accAll(a) - accAll(b))[0] || null; }
 const tomorrow = () => { const d = new Date(); d.setHours(24, 0, 0, 0); return +d; };
 function addMistake(it, src) {
   if (!db) return; const key = hashKey((it.q || '') + '|' + (it.base || '') + '|' + (it.a?.[0] || it.o?.[0] || ''));
@@ -2060,7 +2061,7 @@ function renderToday() {
   const dm = dueMistakes().length, om = openMistakes().length, wc = weakestCase();
   if (dm) small.push(A('#oshibki', 's-pink c3', ico('repeat', 'pink', 'tilt'), kicker('Ошибки'), el('h3', {}, `${dm} ${plural(dm, 'задание вернулось', 'задания вернулись', 'заданий вернулись')}`), el('p', { class: 'muted' }, '')));
   else if (om) small.push(A('#oshibki', 'c3', ico('repeat', 'grey', 'tilt'), kicker('Ошибки'), el('h3', {}, `${om} ждут своего дня`), el('p', { class: 'muted' }, '')));
-  if (wc) small.push(A('#padezi/' + wc, 's-yellow c3', ico('target', 'yellow', 'tilt'), kicker('Подтянуть'), el('h3', {}, `${cap(SNAME[wc])}: ${Math.round(mastery(wc) * 100)}%`), el('p', { class: 'muted' }, '10 заданий только на этот падеж.')));
+  if (wc) small.push(A('#padezi/' + wc, 's-yellow c3', ico('target', 'yellow', 'tilt'), kicker('Подтянуть'), el('h3', {}, `${cap(SNAME[wc])}: ${Math.round(accAll(wc) * 100)}%`), el('p', { class: 'muted' }, '10 заданий только на этот падеж.')));
   const weakLesson = orderedLessons().find(l => LPROG[l.id]?.completedAt && lessonScore(LPROG[l.id]) !== null && lessonScore(LPROG[l.id]) < .7);
   if (weakLesson) small.push(A('#lekcija/' + weakLesson.id, 's-olive c3', ico('book', 'olive', 'tilt'), kicker('Стоит повторить'), el('h3', {}, weakLesson.title), el('p', { class: 'muted' }, `В прошлый раз ${Math.round(lessonScore(LPROG[weakLesson.id]) * 100)}% с первого раза.`)));
   small.push(A('#glagoli', 'c3', ico('bolt', 'orange', 'tilt'), kicker('Глаголы'), el('h3', {}, `${VERBS.length} видовых пар`), el('p', { class: 'muted' }, '')));
@@ -2080,7 +2081,7 @@ function renderPraksa() {
     A('#oshibki', 's-pink c4', ico('repeat', 'pink', 'tilt'), kicker('Ошибки'), el('span', { class: 'big' }, String(dm)), el('p', { class: 'muted' }, dm ? 'на сегодня' : 'на сегодня нет')),
     A('#reci', 's-sky c4', ico('cards', 'sky', 'tilt'), kicker('Слова'), el('span', { class: 'big' }, String(dueW)), el('p', { class: 'muted' }, `к повторению · ${VOCAB.length} слов всего`)),
     A('#glagoli', 's-orange c4', ico('bolt', 'orange', 'tilt'), kicker('Глаголы'), el('span', { class: 'big' }, String(VERBS.length)), el('p', { class: 'muted' }, 'видовых пар'), roundsNote(['verb-konj', 'verb-vid', 'verb-pary'])),
-    A('#padezi', 's-yellow c4', ico('target', 'yellow', 'tilt'), kicker('Падежи'), el('span', { class: 'big' }, weakestCase() ? Math.round(mastery(weakestCase()) * 100) + '%' : '6'), el('p', { class: 'muted' }, weakestCase() ? 'слабее всего: ' + SNAME[weakestCase()] : 'падежей'), roundsNote(['case-gen', 'case-which', 'dem', 'zam'])),
+    A('#padezi', 's-yellow c4', ico('target', 'yellow', 'tilt'), kicker('Падежи'), el('span', { class: 'big' }, weakestCase() ? Math.round(accAll(weakestCase()) * 100) + '%' : '6'), el('p', { class: 'muted' }, weakestCase() ? 'слабее всего: ' + SNAME[weakestCase()] : 'падежей'), roundsNote(['case-gen', 'case-which', 'dem', 'zam'])),
     A('#enklitike', 's-olive c6', ico('chain', 'olive', 'tilt'), kicker('Энклитики'), el('h3', {}, 'Порядок li · sam · mi · ga · se · je'), roundsNote(['enk-tiles', 'enk-fix'])),
     A('#mesto', 's-pink c6', ico('arrow', 'pink', 'tilt'), kicker('Где · куда · откуда'), el('h3', {}, 'ovde · ovamo · odavde · ovuda'), roundsNote(['mesto'])),
     A('#futur2', 's-orange c6', ico('bolt', 'orange', 'tilt'), kicker('Футур II'), el('h3', {}, 'kad budem imao vremena…'), roundsNote(['fut2'])),
@@ -2388,9 +2389,9 @@ function renderNapredak() {
   const side = T('c4 s-pink', kicker('Память на слова'));
   const ret = retention14(); side.append(el('span', { class: 'huge', style: 'font-size:72px' }, ret === null ? '—' : Math.round(ret * 100) + '%'), el('p', { class: 'muted' }, 'карточек вспомнил за 2 недели'), el('a', { class: 'btn', href: '#reci', style: 'margin-top:auto' }, 'К словам'));
   B.append(side);
-  const an = T('c8', el('div', { class: 'row between' }, el('div', { class: 'row' }, ico('chart', 'sky', 'tilt'), el('h2', {}, 'Анализ')), el('a', { class: 'btn', href: '#statistika' }, 'Подробная статистика')), kicker('Точность · последние 20 ответов'));
+  const an = T('c8', el('div', { class: 'row between' }, el('div', { class: 'row' }, ico('chart', 'sky', 'tilt'), el('h2', {}, 'Анализ')), el('a', { class: 'btn', href: '#statistika' }, 'Подробная статистика')), kicker('Точность · за всё время'));
   for (const c of ['G', 'D', 'A', 'I', 'L', 'V', 'K']) {
-    const ms = mastery(c), t = STATS[c]?.[1] || 0, tr = trend(c), cls = ms === null || t < 5 ? 'none' : ms >= .8 ? '' : ms >= .6 ? 'mid' : 'low';
+    const ms = accAll(c), t = STATS[c]?.[1] || 0, tr = trend(c), cls = ms === null || t < 5 ? 'none' : ms >= .8 ? '' : ms >= .6 ? 'mid' : 'low';
     an.append(el('div', { class: 'skill ' + cls }, el('b', {}, cap(SNAME[c])), pbar(ms === null ? 0 : Math.round(ms * 100)), html('em', '', (ms === null ? '—' : Math.round(ms * 100) + '%') + (tr ? ` <span style="color:var(--${tr > 0 ? 'green' : 'red'})">${tr > 0 ? '↑' : '↓'}</span>` : ''))));
   }
   B.append(an);
@@ -2419,13 +2420,13 @@ function renderNapredak() {
 }
 function retention14() { let ok = 0, n = 0; for (let i = 0; i < 14; i++) { const d = new Date(); d.setDate(d.getDate() - i); const x = DAYS[todayStr(d)]; if (x) { ok += x.cardsOk || 0; n += x.cards || 0; } } return n >= 10 ? ok / n : null; }
 function insights(m) {
-  const out = [], all = ['G', 'D', 'A', 'I', 'L', 'V', 'K'], cs = all.filter(c => (STATS[c]?.[1] || 0) >= 8).sort((a, b) => mastery(a) - mastery(b));
+  const out = [], all = ['G', 'D', 'A', 'I', 'L', 'V', 'K'], cs = all.filter(c => (STATS[c]?.[1] || 0) >= 8).sort((a, b) => accAll(a) - accAll(b));
   const answered = all.reduce((s, c) => s + (STATS[c]?.[1] || 0), 0);
   if (answered < 20) out.push(['spark', 'yellow', `Пока мало данных: ${answered} ответов.`]);
   if (cs.length) {
     const w = cs[0], s = cs[cs.length - 1];
-    if (mastery(w) < .75) out.push(['target', 'pink', `Слабее всего <b>${SNAME[w]}</b> — ${Math.round(mastery(w) * 100)}%.`]);
-    if (cs.length > 1 && mastery(s) >= .8) out.push(['star', 'yellow', `Лучше всего — <b>${SNAME[s]}</b>, ${Math.round(mastery(s) * 100)}%.`]);
+    if (accAll(w) < .75) out.push(['target', 'pink', `Слабее всего <b>${SNAME[w]}</b> — ${Math.round(accAll(w) * 100)}%.`]);
+    if (cs.length > 1 && accAll(s) >= .8) out.push(['star', 'yellow', `Лучше всего — <b>${SNAME[s]}</b>, ${Math.round(accAll(s) * 100)}%.`]);
     const up = cs.filter(c => trend(c) > 0), down = cs.filter(c => trend(c) < 0);
     if (up.length) out.push(['up', 'green', `Растёт: ${up.map(c => SNAME[c]).join(', ')}.`]);
     if (down.length) out.push(['down', 'orange', `Просело: ${down.map(c => SNAME[c]).join(', ')} — повтори правило.`]);
@@ -2485,9 +2486,9 @@ function caseWeeks(CS5) {
   return el('div', { class: 'tbl' }, t);
 }
 function srow(label, a, labelHtml) {
-  const rec = Math.round(a.rec * 100), all = Math.round(a.all * 100), cls = a.n < 5 ? 'none' : a.rec >= .8 ? '' : a.rec >= .6 ? 'mid' : 'low';
-  return el('div', { class: 'skill srow ' + cls }, labelHtml ? html('b', '', labelHtml) : el('b', {}, label), pbar(rec),
-    html('em', '', `${rec}%<span>${a.n < 20 ? 'всего' : 'за всё время'} ${all}% · ${a.n} ${plural(a.n, 'ответ', 'ответа', 'ответов')}</span>`));
+  const rec = Math.round(a.rec * 100), all = Math.round(a.all * 100), cls = a.n < 5 ? 'none' : a.all >= .8 ? '' : a.all >= .6 ? 'mid' : 'low';
+  return el('div', { class: 'skill srow ' + cls }, labelHtml ? html('b', '', labelHtml) : el('b', {}, label), pbar(all),
+    html('em', '', `${all}%<span>${a.n} ${plural(a.n, 'ответ', 'ответа', 'ответов')}${a.n > 20 && rec !== all ? ` · последние 20: ${rec}%` : ''}</span>`));
 }
 const stEmpty = (t, href, btn) => el('div', { class: 'stack' }, el('p', { class: 'muted' }, t), href ? el('a', { class: 'btn', href, style: 'align-self:flex-start' }, btn) : '');
 function stList(dim, label, { min = 2, worst = 6, best = 0, labelHtml } = {}) {
