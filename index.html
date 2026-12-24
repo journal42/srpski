@@ -125,6 +125,10 @@ select{font:500 14px var(--f-display);width:auto;padding:9px 14px;border-radius:
 .pill.hot{background:var(--orange);color:#fff;border-color:transparent}
 .grad .pill,.grad2 .pill{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.4);color:#fff}
 .ex{font:500 16.5px/1.5 var(--f-display);padding:12px 16px;background:var(--solid);border:1px solid var(--line);border-radius:var(--r-s)}
+.ex .ru.bad{color:var(--red)}.ex .ru.bad .cl{color:inherit}
+.enk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}@media (max-width:700px){.enk-grid{grid-template-columns:1fr}}
+.enk-steps{margin:6px 0 0;padding-left:20px;line-height:1.5}.enk-steps li{margin:4px 0}
+.t > .ex + .ex{margin-top:8px}
 .ex .ru{display:block;font:400 13px/1.4 var(--f-body);color:var(--muted);margin-top:3px}
 .cl{font-weight:700;color:var(--orange)}
 table{border-collapse:collapse;width:100%;font-size:14px}
@@ -207,6 +211,11 @@ ol.plan li.ok span:first-child{color:var(--muted)}
 .stepper button{flex:none;font-size:13px;padding:10px 15px;background:var(--card);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .stepper button.ok{color:var(--green)}.stepper button.ok::before{content:"✓ "}
 .stepper button.cur{background:var(--ink);color:#fff;border-color:transparent}
+.rk-form input{width:100%;font-size:18px;padding:14px 18px;border-radius:999px;border:0;background:rgba(255,255,255,.92);color:var(--ink)}
+.rk-n{font-size:13px;opacity:.85}
+.rk-row{padding:10px 0;border-top:1px solid var(--line)}.rk-row:first-child{border-top:0;padding-top:0}
+.rk-sr{font:600 17px/1.35 var(--f-display)}.rk-ru{color:var(--ink2)}
+.rk-note{font-size:14px;color:var(--muted);margin-top:4px}.rk-note .col i{color:var(--ink)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 @media (max-width:480px){.two{grid-template-columns:1fr}}
 .review{white-space:pre-wrap;font-size:15px;line-height:1.6;padding:16px;border-radius:var(--r-s);background:var(--solid);border:1px solid var(--line)}
@@ -293,6 +302,7 @@ ol.plan li.ok span:first-child{color:var(--muted)}
     <a href="#futur2" data-v="futur2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg>Футур II</a>
     <a href="#oshibki" data-v="oshibki"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v5h-5M4 20v-5h5"/></svg>Ошибки<span class="n" id="n-osh"></span></a>
     <span class="grp">Справочник</span>
+    <a href="#recnik" data-v="recnik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.5-4.5"/></svg>Словарь</a>
     <a href="#tablice" data-v="tablice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Таблицы</a>
     <span class="grp">Я</span>
     <a href="#statistika" data-v="statistika"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>Статистика</a>
@@ -320,6 +330,12 @@ ol.plan li.ok span:first-child{color:var(--muted)}
 <section class="view" id="v-glagoli" hidden><div id="g2-main"></div></section>
 <section class="view" id="v-glagol" hidden><div class="grid" id="gv-main"></div></section>
 <section class="view" id="v-tablice" hidden><div id="tb-main"></div></section>
+<section class="view" id="v-recnik" hidden>
+  <div class="grid">
+    <div class="t grad c12"><h1>Rečnik</h1><form id="rk-form" class="rk-form" autocomplete="off" role="search"><input type="search" id="rk-q" placeholder="Слово по-сербски или по-русски" autocapitalize="off" spellcheck="false" aria-label="Поиск слова"></form><span class="rk-n" id="rk-n"></span></div>
+  </div>
+  <div class="grid" id="rk-res"></div>
+</section>
 <section class="view" id="v-otzyv" hidden><div class="grid" id="o-body"></div></section>
 <section class="view" id="v-statistika" hidden><div class="grid" id="st-body"></div></section>
 <section class="view" id="v-napredak" hidden><div class="grid" id="n-body"></div></section>
@@ -327,7 +343,7 @@ ol.plan li.ok span:first-child{color:var(--muted)}
 
 <section class="view" id="v-reci" hidden>
   <div class="grid">
-    <div class="t grad c8"><h1>Reči</h1><div class="row" id="reci-glass"></div></div>
+    <div class="t grad c8"><div class="row between"><h1>Reči</h1><a class="btn white" href="#recnik">Найти слово</a></div><div class="row" id="reci-glass"></div></div>
     <div class="t c4"><span class="kicker">Настройки</span><div class="seg" id="srs-mode"><button type="button" data-m="cards" class="on">Карточки</button><button type="button" data-m="cloze">С пропуском</button></div><span class="chip" id="srs-dir-chip"><input type="checkbox" id="srs-dir"> <label for="srs-dir">сербский → русский</label></span><select id="srs-topic" aria-label="Тема"></select></div>
   </div>
   <div class="grid">
@@ -477,11 +493,36 @@ ol.plan li.ok span:first-child{color:var(--muted)}
 
 <section class="view" id="v-enklitike" hidden>
   <div class="grid">
-    <div class="t grad c7"><h1>Enklitike</h1><p class="muted" style="font-size:16px">Короткие безударные слова — <i>li, sam, mi, ga, se, je</i> — стоят на втором месте и всегда в одном порядке.</p></div>
-    <div class="t c5 s-yellow"><span class="kicker">Правило 1 · второе место</span><div class="ex">Moj brat <span class="cl">mi</span> <span class="cl">je</span> pomogao.<span class="ru">«Moj brat» — одна группа, энклитики после неё.</span></div><div class="ex">Mislim da <span class="cl">ćeš</span> <span class="cl">se</span> obradovati.<span class="ru">После da — новый отсчёт.</span></div></div>
+    <div class="t grad c7"><h1>Enklitike</h1><p class="muted" style="font-size:16px">Короткие безударные слова: <i>sam, si, je, ću, bih, mi, ti, mu, ga, se, li</i>. Сами по себе они не стоят. Они цепляются за <b>первое ударное слово</b> предложения и идут после него <b>одной пачкой</b>.</p></div>
+    <div class="t c5 s-yellow"><span class="kicker">Главное в трёх строчках</span><ol class="enk-steps"><li>Найди, что стоит первым: одно слово или одна группа слов.</li><li>Сразу за ним поставь все энклитики подряд, ничего между ними.</li><li>Внутри пачки порядок всегда один (лестница ниже), <b>je</b> последним.</li></ol></div>
   </div>
   <div class="grid">
-    <div class="t c12"><span class="kicker">Правило 2 · лестница</span>
+    <div class="t c12"><span class="kicker">Что может стоять первым</span>
+      <div class="enk-grid">
+        <div class="ex"><b>Ja</b> <span class="cl">sam</span> student.<span class="ru">Подлежащее: местоимение или имя.</span></div>
+        <div class="ex"><b>Moj stariji brat</b> <span class="cl">mi</span> <span class="cl">je</span> pomogao.<span class="ru">Группа «прилагательное + существительное» считается за одно место.</span></div>
+        <div class="ex"><b>U Beogradu</b> <span class="cl">smo</span> <span class="cl">se</span> upoznali.<span class="ru">Предлог + слово — тоже одна группа.</span></div>
+        <div class="ex"><b>Juče</b> <span class="cl">sam</span> <span class="cl">ga</span> video.<span class="ru">Наречие времени или места.</span></div>
+        <div class="ex"><b>Kad</b> <span class="cl">ćeš</span> <span class="cl">mi</span> <span class="cl">ga</span> vratiti?<span class="ru">Вопросительное слово: šta, ko, gde, kad, zašto, kako.</span></div>
+        <div class="ex">Mislim <b>da</b> <span class="cl">sam</span> <span class="cl">ga</span> video.<span class="ru">da, što, kad, ako, jer, koji: после них отсчёт начинается заново.</span></div>
+      </div>
+      <p class="muted" style="margin:10px 0 0">Союзы <b>i</b> и <b>a</b> места не занимают: <i>A <b>ja</b> <span class="cl">sam</span> mislio…</i>, <i>I <b>on</b> <span class="cl">je</span> došao.</i></p>
+    </div>
+  </div>
+  <div class="grid">
+    <div class="t c12 s-green"><span class="kicker">Утвердительные предложения</span>
+      <div class="enk-grid">
+        <div class="ex"><b>Ja</b> <span class="cl">sam</span> <span class="cl">ga</span> video.  ·  <b>Video</b> <span class="cl">sam</span> <span class="cl">ga</span>.<span class="ru">Есть подлежащее: энклитики после него. Нет подлежащего: первым встаёт сам глагол.</span><span class="ru bad">✗ Sam <span class="cl">ga</span> video. — энклитика не бывает первой.</span></div>
+        <div class="ex"><b>Marko</b> <span class="cl">mi</span> <span class="cl">ga</span> <span class="cl">je</span> dao.  ·  <b>Dao</b> <span class="cl">mi</span> <span class="cl">ga</span> <span class="cl">je</span>.<span class="ru">je (3-е лицо ед. ч. от biti) всегда в конце пачки.</span><span class="ru bad">✗ Marko <span class="cl">je</span> <span class="cl">mi</span> <span class="cl">ga</span> dao.</span></div>
+        <div class="ex"><b>Ja</b> <span class="cl">sam</span> <span class="cl">ga</span> juče video.<span class="ru">Вся пачка вместе, сразу после первого места. Не разноси её по предложению.</span><span class="ru bad">✗ Ja <span class="cl">sam</span> video <span class="cl">ga</span> juče.</span></div>
+        <div class="ex"><b>Sutra</b> <span class="cl">ću</span> <span class="cl">ti</span> pisati.  ·  <b>Pisaću</b> <span class="cl">ti</span>.<span class="ru">Футур: ću как любая энклитика. Если глагол первый, ću сливается с ним: pisaću, videću.</span><span class="ru bad">✗ Ću <span class="cl">ti</span> pisati sutra.</span></div>
+        <div class="ex"><b>Smejao</b> <span class="cl">se</span>.  ·  <b>Ona</b> <span class="cl">se</span> smejala.<span class="ru">je + se: в прошедшем je рядом с se выпадает.</span><span class="ru bad">✗ Smejao <span class="cl">se</span> <span class="cl">je</span>.</span></div>
+        <div class="ex"><b>Daj</b> <span class="cl">mi</span> <span class="cl">ga</span>!  ·  <b>Javi</b> <span class="cl">mi</span> <span class="cl">se</span>!<span class="ru">Повелительное наклонение стоит первым, энклитики за ним.</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="grid">
+    <div class="t c12"><span class="kicker">Лестница · порядок внутри пачки</span>
       <div class="ladder">
         <div class="rung"><span class="kicker">1</span><b>li</b><i>вопрос</i></div>
         <div class="rung"><span class="kicker">2</span><b>sam si smo ste su · ću ćeš će · bih bi</b><i>глагольные, кроме je</i></div>
@@ -494,6 +535,17 @@ ol.plan li.ok span:first-child{color:var(--muted)}
     </div>
   </div>
   <div class="grid">
+    <div class="t c6 s-sky"><span class="kicker">Вопрос и отрицание</span>
+      <div class="ex"><b>Da</b> <span class="cl">li</span> <span class="cl">si</span> <span class="cl">ga</span> video?  ·  <b>Jesi</b> <span class="cl">li</span> <span class="cl">ga</span> video?<span class="ru">В вопросе вместо si берут полную форму jesi, она ударная и может стоять первой.</span></div>
+      <div class="ex"><b>Nisam</b> <span class="cl">ga</span> video.  ·  <b>Neću</b> <span class="cl">ti</span> reći.<span class="ru">nisam, nije, neću — ударные, могут быть первыми.</span></div>
+    </div>
+    <div class="t c6 s-pink"><span class="kicker">Когда нужна полная форма</span>
+      <div class="ex">Jesi li ga video? — <b>Jesam.</b><span class="ru">Ответ одним словом: энклитика одна стоять не может.</span><span class="ru bad">✗ Da, sam.</span></div>
+      <div class="ex"><b>Mene</b> je video, a ne <b>tebe</b>.<span class="ru">Противопоставление или ударение на «кого»: mene, tebe, njega, nju, nas, njih.</span></div>
+      <div class="ex">To je <b>za njega</b>. Idem <b>s njom</b>.<span class="ru">После предлога только полная форма.</span><span class="ru bad">✗ za ga, s je</span></div>
+    </div>
+  </div>
+  <div class="grid">
     <div class="t c7" id="tiles-card">
       <div class="row between"><h2>Собери предложение</h2><span class="count" id="tiles-count"></span></div>
       <p class="prompt" id="tiles-ru"></p>
@@ -502,7 +554,7 @@ ol.plan li.ok span:first-child{color:var(--muted)}
       <div class="row"><button class="primary" id="tiles-check">Проверить</button><button id="tiles-reset">Сбросить</button><button id="tiles-next" hidden>Дальше</button></div>
       <div id="tiles-fb"></div>
     </div>
-    <div class="t c5 s-pink"><span class="kicker">Правило 3 · когда энклитику нельзя</span><p>Энклитика не стоит первой. Для противопоставления — полная форма: <i>mene, njega, nju, njih</i>.</p><div class="ex">Tebe volim, a <b>njega</b> ne.<span class="ru">Противопоставление → полная форма.</span></div><div class="ex"><b>Nisam</b> <span class="cl">mu</span> <span class="cl">se</span> javio.<span class="ru">nisam, nije, neću — ударные, могут быть первыми.</span></div></div>
+    <div class="t c5 s-yellow"><span class="kicker">Подсказка</span><p>Найди первое ударное слово или группу. За ним поставь всю пачку: <b>li → sam/ću → кому → кого → se → je</b>. Остальные слова идут после.</p></div>
   </div>
   <div class="grid">
     <div class="t c12" id="fix-card"><div class="row between"><h2>Какой вариант правильный?</h2><span class="count" id="fix-count"></span></div><div class="stack" id="fix-opts"></div><div id="fix-fb"></div><div class="row"><button id="fix-next" hidden class="primary">Дальше</button></div></div>
@@ -1814,6 +1866,7 @@ const ICONS = {
   calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   chain: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   grid: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4.5-4.5"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
 };
@@ -1877,7 +1930,7 @@ function metrics() {
   const texts = Object.values(LPROG).reduce((s, p) => s + Object.values(p.texts || {}).filter(t => t.trim().length > 20).length, 0);
   const wk = weekDays();
   return { lessons: lessonsDone, streak: streak(), best: bestStreak(), cards: Object.values(DAYS).reduce((s, d) => s + (d.cards || 0), 0),
-    solid: Object.values(PROG).filter(p => p.ivl >= 21).length, modules: doneModules, week: wk.reduce((s, d) => s + (DAYS[d]?.lessons || 0), 0),
+    solid: Object.values(PROG).filter(p => p.ivl >= 21).length, known: Object.values(PROG).filter(p => p.ivl >= 7).length, modules: doneModules, week: wk.reduce((s, d) => s + (DAYS[d]?.lessons || 0), 0),
     texts, myWords: VOCAB.filter(v => v.topic === 'Мои слова').length, perfect, fixed: GAME.fixed || 0, xp: totalXP() };
 }
 const BADGES = [
@@ -2292,7 +2345,7 @@ let TB_FILTER = '';
 function renderTablice() {
   const B = $('#tb-main'); B.innerHTML = '';
   const groups = [...new Set(TABLES.map(t => t.grp))];
-  const head = el('div', { class: 'grid' }, T('grad c8', kicker('Справочник'), el('h1', {}, 'Таблицы'), el('p', { class: 'muted', style: 'font-size:16px;max-width:52ch' }, ''), el('div', { class: 'spacer' }), el('div', { class: 'row' }, glassStat(TABLES.length, 'таблиц'), glassStat(groups.length, 'разделов'))));
+  const head = el('div', { class: 'grid' }, T('grad c8', kicker('Справочник'), el('h1', {}, 'Таблицы'), el('p', { class: 'muted', style: 'font-size:16px;max-width:52ch' }, ''), el('div', { class: 'spacer' }), el('div', { class: 'row' }, glassStat(TABLES.length, 'таблиц'), glassStat(groups.length, 'разделов'), el('a', { class: 'btn white', href: '#recnik', style: 'margin-left:auto' }, 'Словарь'))));
   const f = T('c4', kicker('Раздел'));
   const chips = el('div', { class: 'row' });
   ['', ...groups].forEach(g => chips.append(el('button', { class: 'chip' + (TB_FILTER === g ? ' on' : ''), onclick: () => { TB_FILTER = g; renderTablice(); } }, g || 'Все')));
@@ -2315,7 +2368,7 @@ function renderNapredak() {
   const totalMin = Math.round(Object.values(DAYS).reduce((s, d) => s + (d.sec || 0), 0) / 60);
   B.append(T('grad c8 r2', kicker(`Уровень ${lv.n} из ${LEVELS.length}`), el('span', { class: 'huge' }, String(lv.n).padStart(2, '0')), el('h1', {}, lv.name), el('p', { class: 'muted', style: 'font-size:16px' }, `«${lv.ru}» · ${xp.toLocaleString('ru-RU')} XP`), el('div', { class: 'spacer' }), pbar(pct), el('p', { class: 'muted' }, lv.to ? `${xp - lv.from} из ${lv.to - lv.from} XP до уровня «${lv.nextName}»` : 'Вершина')),
     statTile('c2 k6 s-pink', 'flame', 'pink', m.streak, 'дней подряд'), statTile('c2 k6 s-orange', 'trophy', 'orange', m.best, 'рекорд серии'),
-    statTile('c2 k6 s-sky', 'book', 'sky', m.lessons, 'занятий'), statTile('c2 k6 s-yellow', 'star', 'yellow', m.solid, 'слов прочно'));
+    statTile('c2 k6 s-sky', 'book', 'sky', m.lessons, 'занятий'), statTile('c2 k6 s-yellow', 'star', 'yellow', m.known, 'слов выучено'));
   const days14 = [...Array(14)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 13 + i); return todayStr(d); });
   B.append(statTile('c4 s-olive', 'clock', 'olive', totalMin >= 120 ? (totalMin / 60).toFixed(1) + ' ч' : totalMin + ' мин', 'всего в занятиях'));
   B.append(chartTile('c8', 'Последние 2 недели', days14, days14.map(d => String(+d.slice(8)))));
@@ -2979,6 +3032,84 @@ function verbPop(hits, k = 0) {
   setTimeout(() => card.querySelector('.vp-x').focus(), 0);
 }
 
+const RECNIK = (() => {
+  const CYR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', ђ: 'đ', е: 'e', ж: 'ž', з: 'z', и: 'i', ј: 'j', к: 'k', л: 'l', љ: 'lj', м: 'm', н: 'n', њ: 'nj', о: 'o', п: 'p', р: 'r', с: 's', т: 't', ћ: 'ć', у: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'č', џ: 'dž', ш: 'š' };
+  const fold = s => String(s || '').toLowerCase().replace(/đ/g, 'dj').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const ruFold = s => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[^а-я0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const isCyr = s => /[а-яёђјљњћџ]/i.test(s), onlyRu = s => /[ыэяюйщьъё]/i.test(s);
+  const lat = s => String(s).toLowerCase().split('').map(c => CYR[c] ?? c).join('');
+  const rank = (hay, q) => { if (!hay || !q || !hay.includes(q)) return 9; if (hay === q) return 0; const w = ' ' + hay + ' '; return w.includes(' ' + q + ' ') ? 1 : w.includes(' ' + q) ? 2 : 3; };
+  let FIDX = null;
+  const formIndex = () => { const m = verbIndex(); if (FIDX && FIDX.src === m) return FIDX.f; const f = new Map(); m.forEach((hits, k) => { const l = f.get(fold(k)) || []; hits.forEach(h => { if (!l.some(x => x.v === h.v)) l.push(h); }); f.set(fold(k), l); }); FIDX = { src: m, f }; return f; };
+  const allVerbs = () => { const pairs = new Set(VERBS.map(v => v.i?.inf + '/' + v.p?.inf)); return [...VERBS, ...VX.filter(v => !(v.i && v.p && pairs.has(v.i.inf + '/' + v.p.inf)))]; };
+  const status = v => { const p = PROG[v.id]; if (!p) return 'новое'; if (p.due <= Date.now()) return 'пора повторить'; return p.ivl >= 21 ? 'прочно' : p.ivl >= 7 ? 'выучено' : 'учу'; };
+  function search(raw) {
+    const q = raw.trim(); if (!q) return null;
+    const qs = fold(isCyr(q) ? lat(q) : q), qr = isCyr(q) ? ruFold(q) : '', srOk = qs && !onlyRu(q);
+    const words = [];
+    for (const v of VOCAB) {
+      const r = Math.min(srOk ? Math.min(rank(fold(v.sr), qs), rank(v.col ? fold(colPlain(v.col)) : '', qs) + 1) : 9, qr ? rank(ruFold(v.ru), qr) + .5 : 9);
+      if (r < 9) words.push([r + v.sr.length / 1000, v]);
+    }
+    words.sort((a, b) => a[0] - b[0]);
+    const verbs = [], seen = new Set();
+    const hitV = (h, r, form) => { if (seen.has(h.v)) return; seen.add(h.v); verbs.push([r, h, form]); };
+    if (srOk) {
+      (formIndex().get(qs) || []).forEach(h => hitV(h, 0, h.v[h.a].inf.replace(/ se$/, '') !== qs ? q : ''));
+      if (qs.length >= 3) allVerbs().forEach(v => ['i', 'p'].forEach(a => { if (!v[a]) return; const r = rank(fold(v[a].inf), qs); if (r < 9) hitV({ v, a }, r, ''); }));
+    }
+    if (qr.length >= 3) allVerbs().forEach(v => { const r = rank(ruFold(v.ru), qr); if (r < 3) hitV({ v, a: v.i ? 'i' : 'p' }, r + .5, ''); });
+    verbs.sort((a, b) => a[0] - b[0]);
+    return { words: words.map(x => x[1]), verbs };
+  }
+  const box = () => $('#rk-res');
+  let Q = '', T_ = null;
+  function wordRow(v) {
+    const sr = el('b', { class: 'rk-sr' }); linkSr(sr, v.sr);
+    const meta = el('span', { class: 'count' }, [v.topic, status(v)].filter(Boolean).join(' · '));
+    const row = el('div', { class: 'rk-row' }, el('div', { class: 'row between', style: 'gap:8px' }, el('div', {}, sr, el('span', { class: 'rk-ru' }, ' — ' + v.ru)), meta));
+    const note = el('div', { class: 'rk-note' }); if (fillNote(note, v)) row.append(note);
+    return row;
+  }
+  function verbRow([, h, form]) {
+    const { v, a } = h, title = [v.i, v.p].filter(Boolean).map(x => x.inf).join(' / ');
+    return el('div', { class: 'rk-row' }, el('div', { class: 'row between', style: 'gap:8px' },
+      el('div', {}, el('b', { class: 'rk-sr' }, title), el('span', { class: 'rk-ru' }, ' — ' + v.ru), form ? el('div', { class: 'count' }, `«${form}» — форма этого глагола`) : ''),
+      el('button', { type: 'button', onclick: () => verbPop([h]) }, 'Формы')));
+  }
+  function notFound(q) {
+    const ru = isCyr(q) && !/[ђјљњћџ]/i.test(q), e = encodeURIComponent(q);
+    const links = el('div', { class: 'row' },
+      el('a', { class: 'btn', target: '_blank', rel: 'noopener noreferrer', href: `https://translate.google.com/?sl=${ru ? 'ru' : 'sr'}&tl=${ru ? 'sr' : 'ru'}&text=${e}&op=translate` }, 'Google Переводчик'),
+      el('a', { class: 'btn', target: '_blank', rel: 'noopener noreferrer', href: `https://glosbe.com/${ru ? 'ru/sr' : 'sr/ru'}/${e}` }, 'Glosbe'));
+    const out = el('div', { class: 'stack' }, el('p', { class: 'muted' }, 'В карточках и глаголах этого нет. Посмотри во внешнем словаре:'), links);
+    if (!GUEST) {
+      const wsr = el('input', { type: 'text', placeholder: 'по-сербски', autocapitalize: 'off', spellcheck: 'false', value: ru ? '' : q }), wru = el('input', { type: 'text', placeholder: 'перевод', value: ru ? q : '' }), wfb = el('div');
+      const form = el('form', { class: 'stack', autocomplete: 'off' }, kicker('Добавить в «Мои слова»'), el('div', { class: 'two' }, wsr, wru), el('div', { class: 'row' }, el('button', { type: 'submit', class: 'primary' }, 'В карточки')), wfb);
+      form.addEventListener('submit', async ev => { ev.preventDefault(); const sr = wsr.value.trim(), r = wru.value.trim(); if (!sr || !r) return fb(wfb, 'warn', 'Нужны оба поля.'); const id = 'moje-' + slugify(sr), doc = { sr, ru: r, topic: 'Мои слова', added: todayStr() };
+        try { await db.doc('vocab/' + id).set(doc); if (!VOCAB.some(v => v.id === id)) VOCAB.push({ id, ...doc }); fb(wfb, 'ok', `Добавлено: ${esc(sr)} — ${esc(r)}`); addXP(3, form); } catch (err) { fb(wfb, 'warn', 'Не получилось сохранить (' + esc(err?.code || 'ошибка') + ').'); } });
+      out.append(form);
+    }
+    return out;
+  }
+  function show() {
+    const B = box(); if (!B) return; B.innerHTML = '';
+    const r = search(Q); if (!r) { $('#rk-n').textContent = `${VOCAB.length} слов и ${allVerbs().length} глаголов`; return; }
+    const n = r.words.length + r.verbs.length; $('#rk-n').textContent = n ? `найдено: ${n}` : '';
+    if (!n) return B.append(T('c12', notFound(Q.trim())));
+    if (r.verbs.length) B.append(T('c12 s-violet', kicker('Глаголы'), el('div', { class: 'stack' }, ...r.verbs.slice(0, 8).map(verbRow))));
+    if (r.words.length) { const MAX = 60; B.append(T('c12', kicker('Карточки'), el('div', { class: 'stack' }, ...r.words.slice(0, MAX).map(wordRow)), r.words.length > MAX ? el('p', { class: 'muted' }, `И ещё ${r.words.length - MAX}. Уточни запрос.`) : '')); }
+  }
+  function render(arg) {
+    const inp = $('#rk-q'); if (arg) { try { Q = decodeURIComponent(arg); } catch { Q = arg; } }
+    inp.value = Q; show(); setTimeout(() => inp.focus(), 0);
+  }
+  const inp = $('#rk-q');
+  inp?.addEventListener('input', () => { Q = inp.value; clearTimeout(T_); T_ = setTimeout(() => { show(); history.replaceState(null, '', '#recnik' + (Q.trim() ? '/' + encodeURIComponent(Q.trim()) : '')); }, 150); });
+  $('#rk-form')?.addEventListener('submit', e => { e.preventDefault(); show(); });
+  return { render, search };
+})();
+
 const Acc = (() => {
   const IDX = 'srpski-accounts', OLD = 'srpski-demo-v1', KEY = id => 'srpski-acc-' + id, SET = 'data/users/guest/prog/settings/main';
   const PATH = /^(data\/users\/guest\/((srs\/cards|prog\/(days|lessons|mistakes|drills|settings))\/[^/]{1,120}|cases|game|xstats)|feedback\/guest)$/;
@@ -3232,22 +3363,22 @@ async function renderOtzyv() {
 
 function renderReciSide() {
   const S = $('#reci-side'), G = $('#reci-glass'); if (!S || !READY) return;
-  const due = VOCAB.filter(v => PROG[v.id] && PROG[v.id].due <= Date.now()).length, inW = Object.keys(PROG).length, solid = Object.values(PROG).filter(p => p.ivl >= 21).length;
-  G.innerHTML = ''; G.append(glassStat(due, 'к повторению'), glassStat(VOCAB.length - inW, 'новых'), glassStat(solid, 'выучено прочно'));
+  const due = VOCAB.filter(v => PROG[v.id] && PROG[v.id].due <= Date.now()).length, inW = Object.keys(PROG).length, solid = Object.values(PROG).filter(p => p.ivl >= 21).length, known = Object.values(PROG).filter(p => p.ivl >= 7).length;
+  G.innerHTML = ''; G.append(glassStat(due, 'к повторению'), glassStat(inW - known, 'учу'), glassStat(known, 'выучено'), glassStat(solid, 'прочно'));
   S.innerHTML = ''; const ret = retention14();
-  S.append(kicker('Память'), el('span', { class: 'huge', style: 'font-size:72px' }, ret === null ? '—' : Math.round(ret * 100) + '%'), el('p', { class: 'muted' }, 'карточек вспомнил за 2 недели'), el('div', { class: 'spacer' }), el('p', { class: 'count' }, `Сегодня: ${today().cards || 0} карточек · цель ${cardGoal()}`), pbar(100 * (today().cards || 0) / cardGoal()));
+  S.append(kicker('Память'), el('span', { class: 'huge', style: 'font-size:72px' }, ret === null ? '—' : Math.round(ret * 100) + '%'), el('p', { class: 'muted' }, 'карточек вспомнил за 2 недели'), el('div', { class: 'spacer' }), el('p', { class: 'count' }, 'Выучено: следующий показ не раньше чем через неделю. Прочно: через 3 недели и больше.'), el('p', { class: 'count' }, `Сегодня: ${today().cards || 0} карточек · цель ${cardGoal()}`), pbar(100 * (today().cards || 0) / cardGoal()));
 }
 
-const VIEWS = ['statistika', 'danas', 'kurs', 'modul', 'lekcija', 'praksa', 'slusanje', 'reci', 'glagoli', 'glagol', 'padezi', 'enklitike', 'mesto', 'futur2', 'oshibki', 'tablice', 'napredak', 'otzyv'];
+const VIEWS = ['statistika', 'danas', 'kurs', 'modul', 'lekcija', 'praksa', 'slusanje', 'reci', 'glagoli', 'glagol', 'padezi', 'enklitike', 'mesto', 'futur2', 'oshibki', 'tablice', 'recnik', 'napredak', 'otzyv'];
 const NAVOF = { modul: 'kurs', lekcija: 'kurs', glagol: 'glagoli' };
-const MNAVOF = { otzyv: 'danas', statistika: 'napredak', modul: 'kurs', lekcija: 'kurs', slusanje: 'praksa', reci: 'praksa', glagoli: 'praksa', glagol: 'praksa', padezi: 'praksa', enklitike: 'praksa', mesto: 'praksa', futur2: 'praksa', oshibki: 'praksa' };
+const MNAVOF = { otzyv: 'danas', statistika: 'napredak', modul: 'kurs', lekcija: 'kurs', slusanje: 'praksa', reci: 'praksa', glagoli: 'praksa', glagol: 'praksa', padezi: 'praksa', enklitike: 'praksa', mesto: 'praksa', futur2: 'praksa', oshibki: 'praksa', recnik: 'tablice' };
 function route() {
   const [h, arg] = location.hash.slice(1).split('/'); const v = VIEWS.includes(h) ? h : 'danas';
   for (const id of VIEWS) $('#v-' + id).hidden = id !== v;
   const nv = NAVOF[v] || v, mv = MNAVOF[v] || v;
   document.querySelectorAll('#nav a').forEach(a => a.dataset.v === nv ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   document.querySelectorAll('#mbar a').forEach(a => a.dataset.v === mv ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  ({ danas: renderToday, kurs: renderKurs, modul: () => renderModul(arg), lekcija: () => openLesson(arg), praksa: renderPraksa, slusanje: SLUSANJE.render, reci: renderReciSide, glagoli: renderGlagoli, glagol: () => renderGlagol(arg), oshibki: renderOshibki, tablice: renderTablice, napredak: renderNapredak, otzyv: renderOtzyv, statistika: renderStatistika, padezi: () => arg && focusCase(arg) })[v]?.();
+  ({ danas: renderToday, kurs: renderKurs, modul: () => renderModul(arg), lekcija: () => openLesson(arg), praksa: renderPraksa, slusanje: SLUSANJE.render, reci: renderReciSide, glagoli: renderGlagoli, glagol: () => renderGlagol(arg), oshibki: renderOshibki, tablice: renderTablice, recnik: () => RECNIK.render(arg), napredak: renderNapredak, otzyv: renderOtzyv, statistika: renderStatistika, padezi: () => arg && focusCase(arg) })[v]?.();
   updateChips();
   if (!(v === 'padezi' && arg)) window.scrollTo(0, 0);
 }
